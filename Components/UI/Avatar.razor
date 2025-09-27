@@ -1,0 +1,26 @@
+@namespace Components.UI
+
+<div class="relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full @Class">
+    @if (!string.IsNullOrEmpty(ImageUrl))
+    {
+        <img class="aspect-square h-full w-full" src="@ImageUrl" alt="@Alt" />
+    }
+    else if (!string.IsNullOrEmpty(Fallback))
+    {
+        <div class="flex h-full w-full items-center justify-center rounded-full bg-muted">
+            <span class="text-sm font-medium text-muted-foreground">@Fallback</span>
+        </div>
+    }
+    else
+    {
+        @ChildContent
+    }
+</div>
+
+@code {
+    [Parameter] public string? ImageUrl { get; set; }
+    [Parameter] public string? Alt { get; set; }
+    [Parameter] public string? Fallback { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

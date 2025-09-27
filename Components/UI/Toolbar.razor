@@ -1,0 +1,47 @@
+@namespace Components.UI
+
+<div class="flex items-center justify-between space-y-2 py-4 @Class">
+    <div class="flex flex-1 items-center space-x-2">
+        @if (SearchPlaceholder != null)
+        {
+            <Input @bind-Value="SearchValue"
+                   Placeholder="@SearchPlaceholder"
+                   ShowClearButton="true"
+                   Class="max-w-sm"
+                   Icon="@SearchIcon" />
+        }
+
+        @if (FilterContent != null)
+        {
+            @FilterContent
+        }
+    </div>
+
+    @if (Actions != null)
+    {
+        <div class="flex items-center space-x-2">
+            @Actions
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public string? SearchValue { get; set; }
+    [Parameter] public EventCallback<string> SearchValueChanged { get; set; }
+    [Parameter] public RenderFragment? FilterContent { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private RenderFragment SearchIcon = @<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+    </svg>;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (SearchValueChanged.HasDelegate)
+        {
+            await SearchValueChanged.InvokeAsync(SearchValue);
+        }
+    }
+}

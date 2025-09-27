@@ -1,0 +1,85 @@
+@namespace Components.UI
+@using Microsoft.AspNetCore.Components.Web
+
+@if (IsOpen)
+{
+    <!-- Backdrop -->
+    <div class="fixed inset-0 z-50 bg-black/80" @onclick="HandleBackdropClick"></div>
+
+    <!-- Sheet Panel -->
+    <div class="@GetSheetClasses()">
+        @if (ShowCloseButton)
+        {
+            <button @onclick="OnClose"
+                    class="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <span class="sr-only">Close</span>
+            </button>
+        }
+
+        @if (Header != null)
+        {
+            <div class="border-b p-6 pb-4">
+                @Header
+            </div>
+        }
+
+        <div class="flex-1 overflow-y-auto p-6">
+            @ChildContent
+        </div>
+
+        @if (Footer != null)
+        {
+            <div class="border-t p-6 pt-4">
+                @Footer
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Header { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public string Position { get; set; } = "left";
+    [Parameter] public bool ShowCloseButton { get; set; } = true;
+    [Parameter] public bool CloseOnBackdropClick { get; set; } = true;
+    [Parameter] public string? Class { get; set; }
+
+    private async Task OnClose()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private async Task HandleBackdropClick()
+    {
+        if (CloseOnBackdropClick)
+        {
+            await OnClose();
+        }
+    }
+
+    private string GetSheetClasses()
+    {
+        var baseClasses = "fixed z-50 flex flex-col bg-background shadow-lg transition ease-in-out";
+
+        var positionClasses = Position switch
+        {
+            "left" => "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r",
+            "right" => "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l",
+            "top" => "inset-x-0 top-0 w-full border-b",
+            "bottom" => "inset-x-0 bottom-0 w-full border-t",
+            _ => "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r"
+        };
+
+        var animationClasses = IsOpen ? "duration-300" : "duration-200";
+
+        return $"{baseClasses} {positionClasses} {animationClasses} {Class}".Trim();
+    }
+}

@@ -1,0 +1,99 @@
+@namespace Components.UI
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="relative">
+    @if (Icon != null)
+    {
+        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+            @Icon
+        </div>
+    }
+
+    <input @attributes="AdditionalAttributes"
+           @bind="Value"
+           @bind:event="oninput"
+           @onkeypress="HandleKeyPress"
+           @onfocus="HandleFocus"
+           @onblur="HandleBlur"
+           type="@Type"
+           placeholder="@Placeholder"
+           disabled="@Disabled"
+           class="@GetInputClasses()" />
+
+    @if (ShowClearButton && !string.IsNullOrEmpty(Value))
+    {
+        <button type="button"
+                @onclick="ClearInput"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? Icon { get; set; }
+    [Parameter] public bool ShowClearButton { get; set; }
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyPress { get; set; }
+    [Parameter] public EventCallback OnFocus { get; set; }
+    [Parameter] public EventCallback OnBlur { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _isFocused = false;
+
+    private async Task HandleKeyPress(KeyboardEventArgs e)
+    {
+        await OnKeyPress.InvokeAsync(e);
+    }
+
+    private async Task HandleFocus()
+    {
+        _isFocused = true;
+        await OnFocus.InvokeAsync();
+    }
+
+    private async Task HandleBlur()
+    {
+        _isFocused = false;
+        await OnBlur.InvokeAsync();
+    }
+
+    private async Task ClearInput()
+    {
+        Value = string.Empty;
+        await ValueChanged.InvokeAsync(Value);
+    }
+
+    private string GetInputClasses()
+    {
+        var baseClasses = "flex w-full rounded-md border border-input bg-background text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+
+        var sizeClasses = Size switch
+        {
+            "sm" => "h-8 px-3 py-1",
+            "default" => "h-10 px-3 py-2",
+            "lg" => "h-11 px-4 py-3",
+            _ => "h-10 px-3 py-2"
+        };
+
+        var paddingClasses = "";
+        if (Icon != null)
+        {
+            paddingClasses += "pl-10";
+        }
+        if (ShowClearButton && !string.IsNullOrEmpty(Value))
+        {
+            paddingClasses += " pr-10";
+        }
+
+        return $"{baseClasses} {sizeClasses} {paddingClasses} {Class}".Trim();
+    }
+}

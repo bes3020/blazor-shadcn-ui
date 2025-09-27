@@ -1,0 +1,265 @@
+@page "/users"
+@using Components.Layout
+@using Components.UI
+
+<PageTitle>Users</PageTitle>
+
+<OverviewPageLayout TItem="User"
+                    Title="Users"
+                    Description="Manage user accounts and permissions"
+                    SearchPlaceholder="Search users..."
+                    Items="@filteredUsers"
+                    Columns="@userColumns"
+                    @bind-SearchValue="searchValue"
+                    SearchFilter="@SearchUsers"
+                    @bind-SortColumn="sortColumn"
+                    @bind-SortDirection="sortDirection"
+                    OnSort="@HandleSort">
+
+    <HeaderActions>
+        <Button OnClick="@AddUser">
+            <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            Add User
+        </Button>
+    </HeaderActions>
+
+    <ToolbarActions>
+        <DropdownMenu>
+            <Trigger>
+                <Button Variant="outline">
+                    <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                    </svg>
+                    Actions
+                </Button>
+            </Trigger>
+            <ChildContent>
+                <DropdownMenuItem>
+                    <span>Export CSV</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                    <span>Export PDF</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem IsSeparator="true" />
+                <DropdownMenuItem>
+                    <span>Bulk Actions</span>
+                </DropdownMenuItem>
+            </ChildContent>
+        </DropdownMenu>
+    </ToolbarActions>
+
+    <FilterContent>
+        <DropdownMenu>
+            <Trigger>
+                <Button Variant="outline" Size="sm">
+                    <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                    </svg>
+                    Status
+                    @if (!string.IsNullOrEmpty(statusFilter))
+                    {
+                        <Badge Variant="secondary" Class="ml-2">@statusFilter</Badge>
+                    }
+                </Button>
+            </Trigger>
+            <ChildContent>
+                <DropdownMenuItem OnClick="() => SetStatusFilter(string.Empty)">
+                    <span>All Status</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem OnClick="@(() => SetStatusFilter("Active"))">
+                    <span>Active</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem OnClick="@(() => SetStatusFilter("Inactive"))">
+                    <span>Inactive</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem OnClick="@(() => SetStatusFilter("Pending"))">
+                    <span>Pending</span>
+                </DropdownMenuItem>
+            </ChildContent>
+        </DropdownMenu>
+    </FilterContent>
+
+    <ItemActions Context="user">
+        <DropdownMenu>
+            <Trigger>
+                <Button Variant="ghost" Size="sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                    </svg>
+                </Button>
+            </Trigger>
+            <ChildContent>
+                <DropdownMenuItem OnClick="() => EditUser(user)">
+                    <span>Edit</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem OnClick="() => ViewUser(user)">
+                    <span>View Details</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem IsSeparator="true" />
+                <DropdownMenuItem OnClick="() => DeleteUser(user)">
+                    <span class="text-destructive">Delete</span>
+                </DropdownMenuItem>
+            </ChildContent>
+        </DropdownMenu>
+    </ItemActions>
+
+    <EmptyState>
+        <div class="flex flex-col items-center space-y-3">
+            <svg class="h-12 w-12 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+            <div class="space-y-1 text-center">
+                <h3 class="text-lg font-medium">No users found</h3>
+                <p class="text-sm text-muted-foreground">Get started by adding your first user.</p>
+            </div>
+            <Button OnClick="@AddUser">Add User</Button>
+        </div>
+    </EmptyState>
+</OverviewPageLayout>
+
+@code {
+    private List<User> users = new();
+    private IEnumerable<User> filteredUsers => GetFilteredUsers();
+    private string searchValue = string.Empty;
+    private string statusFilter = string.Empty;
+    private string sortColumn = "Name";
+    private SortDirection sortDirection = SortDirection.Ascending;
+
+    private List<DataTableColumn<User>> userColumns = new();
+
+    protected override void OnInitialized()
+    {
+        LoadSampleUsers();
+        SetupColumns();
+    }
+
+    private void SetupColumns()
+    {
+        userColumns = new List<DataTableColumn<User>>
+        {
+            new DataTableColumn<User>
+            {
+                Key = "Name",
+                Header = "Name",
+                Sortable = true,
+                Template = user => @<div class="flex items-center space-x-3">
+                    <Avatar Fallback="@GetInitials(user.Name)" Class="h-10 w-10" />
+                    <div>
+                        <div class="font-medium">@user.Name</div>
+                        <div class="text-sm text-muted-foreground">@user.Email</div>
+                    </div>
+                </div>
+            },
+            new DataTableColumn<User>
+            {
+                Key = "Role",
+                Header = "Role",
+                Sortable = true,
+                Template = user => @<Badge Variant="secondary">@user.Role</Badge>
+            },
+            new DataTableColumn<User>
+            {
+                Key = "Status",
+                Header = "Status",
+                Sortable = true,
+                Template = user => @<Badge Variant="@GetStatusVariant(user.Status)">@user.Status</Badge>
+            },
+            new DataTableColumn<User>
+            {
+                Key = "LastActive",
+                Header = "Last Active",
+                Sortable = true,
+                Template = user => @<span class="text-sm">@user.LastActive.ToString("MMM dd, yyyy")</span>
+            },
+            new DataTableColumn<User>
+            {
+                Key = "CreatedAt",
+                Header = "Created",
+                Sortable = true,
+                Template = user => @<span class="text-sm">@user.CreatedAt.ToString("MMM dd, yyyy")</span>
+            }
+        };
+    }
+
+    private void LoadSampleUsers()
+    {
+        users = new List<User>
+        {
+            new User { Id = 1, Name = "John Doe", Email = "john@example.com", Role = "Admin", Status = "Active", LastActive = DateTime.Now.AddDays(-1), CreatedAt = DateTime.Now.AddMonths(-6) },
+            new User { Id = 2, Name = "Jane Smith", Email = "jane@example.com", Role = "User", Status = "Active", LastActive = DateTime.Now.AddHours(-2), CreatedAt = DateTime.Now.AddMonths(-3) },
+            new User { Id = 3, Name = "Mike Johnson", Email = "mike@example.com", Role = "Editor", Status = "Inactive", LastActive = DateTime.Now.AddDays(-30), CreatedAt = DateTime.Now.AddMonths(-12) },
+            new User { Id = 4, Name = "Sarah Wilson", Email = "sarah@example.com", Role = "User", Status = "Pending", LastActive = DateTime.Now.AddDays(-7), CreatedAt = DateTime.Now.AddDays(-2) },
+            new User { Id = 5, Name = "David Brown", Email = "david@example.com", Role = "Admin", Status = "Active", LastActive = DateTime.Now.AddMinutes(-30), CreatedAt = DateTime.Now.AddMonths(-8) },
+            new User { Id = 6, Name = "Lisa Davis", Email = "lisa@example.com", Role = "User", Status = "Active", LastActive = DateTime.Now.AddDays(-3), CreatedAt = DateTime.Now.AddMonths(-2) },
+            new User { Id = 7, Name = "Tom Anderson", Email = "tom@example.com", Role = "Editor", Status = "Inactive", LastActive = DateTime.Now.AddDays(-15), CreatedAt = DateTime.Now.AddMonths(-9) },
+            new User { Id = 8, Name = "Emily Taylor", Email = "emily@example.com", Role = "User", Status = "Active", LastActive = DateTime.Now.AddHours(-5), CreatedAt = DateTime.Now.AddMonths(-1) },
+        };
+    }
+
+    private IEnumerable<User> GetFilteredUsers()
+    {
+        var filtered = users.AsEnumerable();
+
+        if (!string.IsNullOrEmpty(statusFilter))
+        {
+            filtered = filtered.Where(u => u.Status == statusFilter);
+        }
+
+        return filtered;
+    }
+
+    private bool SearchUsers(User user, string searchTerm)
+    {
+        return user.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+               user.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+               user.Role.Contains(searchTerm, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private Task HandleSort((string Column, SortDirection Direction) sortInfo)
+    {
+        sortColumn = sortInfo.Column;
+        sortDirection = sortInfo.Direction;
+        return Task.CompletedTask;
+    }
+
+    private void SetStatusFilter(string status)
+    {
+        statusFilter = status;
+    }
+
+    private string GetStatusVariant(string status)
+    {
+        return status switch
+        {
+            "Active" => "default",
+            "Inactive" => "secondary",
+            "Pending" => "outline",
+            _ => "secondary"
+        };
+    }
+
+    private string GetInitials(string name)
+    {
+        var parts = name.Split(' ');
+        return parts.Length >= 2 ? $"{parts[0][0]}{parts[1][0]}" : name.Substring(0, Math.Min(2, name.Length));
+    }
+
+    // Action handlers
+    private void AddUser() => Console.WriteLine("Add user clicked");
+    private void EditUser(User user) => Console.WriteLine($"Edit user: {user.Name}");
+    private void ViewUser(User user) => Console.WriteLine($"View user: {user.Name}");
+    private void DeleteUser(User user) => Console.WriteLine($"Delete user: {user.Name}");
+
+    public class User
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Role { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public DateTime LastActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+}

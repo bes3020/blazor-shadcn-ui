@@ -1,0 +1,59 @@
+@namespace Components.UI
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="relative inline-block text-left">
+    <!-- Trigger -->
+    <div @onclick="ToggleMenu">
+        @Trigger
+    </div>
+
+    <!-- Menu -->
+    @if (IsOpen)
+    {
+        <!-- Backdrop to close menu when clicking outside -->
+        <div class="fixed inset-0 z-40" @onclick="CloseMenu"></div>
+
+        <!-- Menu Content -->
+        <div class="@GetMenuClasses()">
+            <div class="rounded-md bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-0 zoom-in-95">
+                @ChildContent
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Trigger { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public string Align { get; set; } = "start";
+    [Parameter] public string? Class { get; set; }
+
+    private async Task ToggleMenu()
+    {
+        IsOpen = !IsOpen;
+        await IsOpenChanged.InvokeAsync(IsOpen);
+    }
+
+    private async Task CloseMenu()
+    {
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private string GetMenuClasses()
+    {
+        var baseClasses = "absolute z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md";
+
+        var alignClasses = Align switch
+        {
+            "start" => "left-0",
+            "center" => "left-1/2 -translate-x-1/2",
+            "end" => "right-0",
+            _ => "left-0"
+        };
+
+        return $"{baseClasses} {alignClasses} mt-2 {Class}".Trim();
+    }
+}

@@ -1,0 +1,192 @@
+@namespace Components.UI
+@typeparam TItem
+
+<div class="w-full">
+    <div class="rounded-md border">
+        <table class="w-full caption-bottom text-sm">
+            @if (ShowHeader)
+            {
+                <thead class="[&_tr]:border-b">
+                    <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                        @foreach (var column in Columns)
+                        {
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0">
+                                @if (column.Sortable)
+                                {
+                                    <button @onclick="() => HandleSort(column.Key)"
+                                            class="flex items-center space-x-2 hover:text-foreground">
+                                        <span>@column.Header</span>
+                                        @if (SortColumn == column.Key)
+                                        {
+                                            @if (SortDirection == SortDirection.Ascending)
+                                            {
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                                                </svg>
+                                            }
+                                            else
+                                            {
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                                </svg>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <svg class="h-4 w-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path>
+                                            </svg>
+                                        }
+                                    </button>
+                                }
+                                else
+                                {
+                                    @column.Header
+                                }
+                            </th>
+                        }
+                        @if (Actions != null)
+                        {
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
+                                Actions
+                            </th>
+                        }
+                    </tr>
+                </thead>
+            }
+            <tbody class="[&_tr:last-child]:border-0">
+                @if (Items != null && Items.Any())
+                {
+                    @foreach (var item in GetPagedItems())
+                    {
+                        <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                            @foreach (var column in Columns)
+                            {
+                                <td class="p-4 align-middle [&:has([role=checkbox])]:pr-0">
+                                    @if (column.Template != null)
+                                    {
+                                        @column.Template(item)
+                                    }
+                                    else
+                                    {
+                                        @GetPropertyValue(item, column.Key)
+                                    }
+                                </td>
+                            }
+                            @if (Actions != null)
+                            {
+                                <td class="p-4 align-middle">
+                                    @Actions(item)
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="@GetColumnCount()" class="p-8 text-center text-muted-foreground">
+                            @if (EmptyState != null)
+                            {
+                                @EmptyState
+                            }
+                            else
+                            {
+                                <div class="flex flex-col items-center space-y-2">
+                                    <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                    </svg>
+                                    <span>No data available</span>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (ShowPagination && Items != null && Items.Count() > PageSize)
+    {
+        <div class="flex items-center justify-between px-2 py-4">
+            <div class="flex-1 text-sm text-muted-foreground">
+                Showing @(((CurrentPage - 1) * PageSize) + 1) to @Math.Min(CurrentPage * PageSize, Items.Count()) of @Items.Count() entries
+            </div>
+            <div class="flex items-center space-x-2">
+                <Button Variant="outline" Size="sm"
+                        Disabled="@(CurrentPage <= 1)"
+                        OnClick="() => SetPage(CurrentPage - 1)">
+                    Previous
+                </Button>
+
+                @for (int i = Math.Max(1, CurrentPage - 2); i <= Math.Min(TotalPages, CurrentPage + 2); i++)
+                {
+                    var page = i;
+                    <Button Variant="@(i == CurrentPage ? "default" : "outline")" Size="sm"
+                            OnClick="() => SetPage(page)">
+                        @i
+                    </Button>
+                }
+
+                <Button Variant="outline" Size="sm"
+                        Disabled="@(CurrentPage >= TotalPages)"
+                        OnClick="() => SetPage(CurrentPage + 1)">
+                    Next
+                </Button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IEnumerable<TItem>? Items { get; set; }
+    [Parameter] public List<DataTableColumn<TItem>> Columns { get; set; } = new();
+    [Parameter] public RenderFragment<TItem>? Actions { get; set; }
+    [Parameter] public RenderFragment? EmptyState { get; set; }
+    [Parameter] public bool ShowHeader { get; set; } = true;
+    [Parameter] public bool ShowPagination { get; set; } = true;
+    [Parameter] public int PageSize { get; set; } = 10;
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    [Parameter] public EventCallback<int> CurrentPageChanged { get; set; }
+    [Parameter] public string? SortColumn { get; set; }
+    [Parameter] public SortDirection SortDirection { get; set; } = SortDirection.Ascending;
+    [Parameter] public EventCallback<(string Column, SortDirection Direction)> OnSort { get; set; }
+
+    private int TotalPages => Items != null ? (int)Math.Ceiling((double)Items.Count() / PageSize) : 0;
+
+    private async Task SetPage(int page)
+    {
+        CurrentPage = page;
+        await CurrentPageChanged.InvokeAsync(CurrentPage);
+    }
+
+    private async Task HandleSort(string column)
+    {
+        var newDirection = SortColumn == column && SortDirection == SortDirection.Ascending
+            ? SortDirection.Descending
+            : SortDirection.Ascending;
+
+        await OnSort.InvokeAsync((column, newDirection));
+    }
+
+    private IEnumerable<TItem> GetPagedItems()
+    {
+        if (Items == null) return Enumerable.Empty<TItem>();
+
+        return Items.Skip((CurrentPage - 1) * PageSize).Take(PageSize);
+    }
+
+    private int GetColumnCount()
+    {
+        return Columns.Count + (Actions != null ? 1 : 0);
+    }
+
+    private object? GetPropertyValue(TItem item, string propertyName)
+    {
+        if (item == null) return null;
+
+        var property = typeof(TItem).GetProperty(propertyName);
+        return property?.GetValue(item);
+    }
+}
+

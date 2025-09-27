@@ -1,0 +1,138 @@
+@namespace Components.Layout
+@using Components.UI
+@typeparam TItem
+
+<div class="space-y-6 @Class">
+    <!-- Page Header -->
+    <PageHeader Title="@Title"
+                Description="@Description"
+                ShowDivider="@ShowHeaderDivider">
+        <TitleContent>
+            @HeaderContent
+        </TitleContent>
+        <Actions>
+            @HeaderActions
+        </Actions>
+    </PageHeader>
+
+    <!-- Toolbar with Search and Actions -->
+    <Toolbar SearchPlaceholder="@SearchPlaceholder"
+             @bind-SearchValue="SearchValue">
+        <FilterContent>
+            @FilterContent
+        </FilterContent>
+        <Actions>
+            @ToolbarActions
+        </Actions>
+    </Toolbar>
+
+    <!-- Main Content / Data Table -->
+    <div class="rounded-md border bg-card">
+        @if (Items != null)
+        {
+            <DataTable TItem="TItem"
+                       Items="@GetFilteredItems()"
+                       Columns="@Columns"
+                       Actions="@ItemActions"
+                       EmptyState="@EmptyState"
+                       ShowHeader="@ShowTableHeader"
+                       ShowPagination="@ShowPagination"
+                       PageSize="@PageSize"
+                       @bind-CurrentPage="CurrentPage"
+                       SortColumn="@SortColumn"
+                       SortDirection="@SortDirection"
+                       OnSort="@HandleSort" />
+        }
+        else
+        {
+            <div class="p-8 text-center">
+                <div class="flex flex-col items-center space-y-3">
+                    <svg class="h-12 w-12 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"></path>
+                    </svg>
+                    <div class="space-y-1">
+                        <h3 class="text-lg font-medium">Loading...</h3>
+                        <p class="text-sm text-muted-foreground">Fetching data</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Additional Content -->
+    @if (AdditionalContent != null)
+    {
+        @AdditionalContent
+    }
+</div>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public bool ShowHeaderDivider { get; set; } = true;
+
+    [Parameter] public string? SearchPlaceholder { get; set; } = "Search...";
+    [Parameter] public string? SearchValue { get; set; }
+    [Parameter] public EventCallback<string> SearchValueChanged { get; set; }
+    [Parameter] public RenderFragment? FilterContent { get; set; }
+    [Parameter] public RenderFragment? ToolbarActions { get; set; }
+
+    [Parameter] public IEnumerable<TItem>? Items { get; set; }
+    [Parameter] public List<DataTableColumn<TItem>> Columns { get; set; } = new();
+    [Parameter] public RenderFragment<TItem>? ItemActions { get; set; }
+    [Parameter] public RenderFragment? EmptyState { get; set; }
+    [Parameter] public bool ShowTableHeader { get; set; } = true;
+    [Parameter] public bool ShowPagination { get; set; } = true;
+    [Parameter] public int PageSize { get; set; } = 10;
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    [Parameter] public EventCallback<int> CurrentPageChanged { get; set; }
+
+    [Parameter] public string? SortColumn { get; set; }
+    [Parameter] public EventCallback<string> SortColumnChanged { get; set; }
+    [Parameter] public SortDirection SortDirection { get; set; } = SortDirection.Ascending;
+    [Parameter] public EventCallback<SortDirection> SortDirectionChanged { get; set; }
+    [Parameter] public EventCallback<(string Column, SortDirection Direction)> OnSort { get; set; }
+    [Parameter] public Func<TItem, string, bool>? SearchFilter { get; set; }
+
+    [Parameter] public RenderFragment? AdditionalContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task HandleSort((string Column, SortDirection Direction) sortInfo)
+    {
+        SortColumn = sortInfo.Column;
+        SortDirection = sortInfo.Direction;
+
+        await SortColumnChanged.InvokeAsync(SortColumn);
+        await SortDirectionChanged.InvokeAsync(SortDirection);
+        await OnSort.InvokeAsync(sortInfo);
+    }
+
+    private IEnumerable<TItem> GetFilteredItems()
+    {
+        if (Items == null) return Enumerable.Empty<TItem>();
+
+        var filteredItems = Items;
+
+        // Apply search filter
+        if (!string.IsNullOrWhiteSpace(SearchValue) && SearchFilter != null)
+        {
+            filteredItems = filteredItems.Where(item => SearchFilter(item, SearchValue));
+        }
+
+        // Apply sorting
+        if (!string.IsNullOrEmpty(SortColumn))
+        {
+            var property = typeof(TItem).GetProperty(SortColumn);
+            if (property != null)
+            {
+                filteredItems = SortDirection == SortDirection.Ascending
+                    ? filteredItems.OrderBy(item => property.GetValue(item))
+                    : filteredItems.OrderByDescending(item => property.GetValue(item));
+            }
+        }
+
+        return filteredItems;
+    }
+}

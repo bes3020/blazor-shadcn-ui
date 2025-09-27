@@ -1,0 +1,45 @@
+@namespace Components.UI
+@using Microsoft.AspNetCore.Components.Web
+
+<aside class="@GetSidebarClasses()">
+    <div class="flex h-full flex-col">
+        @if (Header != null)
+        {
+            <div class="border-b px-3 py-2">
+                @Header
+            </div>
+        }
+
+        <div class="flex-1 overflow-y-auto">
+            @ChildContent
+        </div>
+
+        @if (Footer != null)
+        {
+            <div class="border-t px-3 py-2">
+                @Footer
+            </div>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Header { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public bool IsOpen { get; set; } = true;
+    [Parameter] public bool IsMobile { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string Width { get; set; } = "w-64";
+
+    private string GetSidebarClasses()
+    {
+        var baseClasses = "flex h-full flex-col border-r bg-sidebar transition-all duration-200";
+
+        var visibilityClasses = IsMobile
+            ? (IsOpen ? "translate-x-0" : "-translate-x-full")
+            : (IsOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0");
+
+        return $"{baseClasses} {Width} {visibilityClasses} {Class}".Trim();
+    }
+}

@@ -1,0 +1,32 @@
+@namespace Components.UI
+@using Microsoft.AspNetCore.Components.Routing
+
+<NavLink href="@Href"
+         class="@GetItemClasses()"
+         ActiveClass="bg-sidebar-accent text-sidebar-accent-foreground"
+         Match="@Match">
+    @if (Icon != null)
+    {
+        <span class="mr-2">@Icon</span>
+    }
+    <span>@ChildContent</span>
+    @if (Badge != null)
+    {
+        <span class="ml-auto">@Badge</span>
+    }
+</NavLink>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Icon { get; set; }
+    [Parameter] public RenderFragment? Badge { get; set; }
+    [Parameter] public string Href { get; set; } = "#";
+    [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+    [Parameter] public string? Class { get; set; }
+
+    private string GetItemClasses()
+    {
+        var baseClasses = "flex items-center rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+        return $"{baseClasses} {Class}".Trim();
+    }
+}
